@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HorecaCold AI Asszisztens – Teszt</title>
+  <title>HorecaCold AI Asszisztens – Teljes képernyős termékmegjelenítés</title>
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
@@ -31,7 +31,6 @@
       color: #475569;
       font-size: 14px;
       line-height: 1.5;
-      margin-bottom: 0;
     }
   </style>
 </head>
@@ -39,58 +38,269 @@
 
   <div class="test-panel">
     <h2>HorecaCold AI Tesztkörnyezet</h2>
-    <p>Kattints a jobb alsó sarokban megjelenő widgetre, és kérdezz rá egy termékre írásban vagy hanggal.</p>
+    <p>Nyisd meg a jobb alsó sarokban lévő asszisztenst, és kérdezz rá egy termékre – az ajánlott gépek az egész képernyőn fognak megjelenni.</p>
   </div>
 
   <!-- ===================================================================== -->
   <!-- INNENTŐL KEZDŐDIK AZ A RÉSZ, AMIT KÉSŐBB AZ UNAS LÁBLÉCBE IS BEMÁSOLSZ -->
   <!-- ===================================================================== -->
 
+  <style>
+    /* Az ElevenLabs widget mindig maradjon legfelül kattintható */
+    elevenlabs-convai {
+      position: fixed;
+      z-index: 2147483647 !important;
+    }
+
+    /* Teljes képernyős termékajánló felület */
+    #hc-ai-showcase {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2147483000;
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(6px);
+      overflow-y: auto;
+      padding: 28px 430px 28px 32px; /* Jobb oldalon helyet hagy a nyitott chatablaknak */
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    #hc-ai-showcase-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .hc-ai-topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #ffffff;
+      padding: 14px 20px;
+      border-radius: 14px;
+      margin-bottom: 24px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    }
+
+    .hc-ai-topbar-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .hc-ai-topbar-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .hc-ai-btn-clear {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .hc-ai-btn-close {
+      background: #0f172a;
+      color: #ffffff;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Rácsos elrendezés az egész képernyőn */
+    #hc-ai-showcase-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 24px;
+    }
+
+    .hc-ai-card {
+      background: #ffffff;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s ease;
+    }
+
+    .hc-ai-card:hover {
+      transform: translateY(-3px);
+    }
+
+    .hc-ai-card-img-wrap {
+      width: 100%;
+      height: 240px;
+      background: #ffffff;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      box-sizing: border-box;
+    }
+
+    .hc-ai-card-img-wrap img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .hc-ai-card-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      flex-grow: 1;
+      justify-content: space-between;
+    }
+
+    .hc-ai-card-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #0284c7;
+      margin-bottom: 8px;
+    }
+
+    .hc-ai-card-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.4;
+      margin-bottom: 12px;
+    }
+
+    .hc-ai-card-price {
+      font-size: 21px;
+      font-weight: 800;
+      color: #16a34a;
+      margin-bottom: 16px;
+    }
+
+    .hc-ai-card-link {
+      display: block;
+      text-align: center;
+      background: #0284c7;
+      color: #ffffff;
+      text-decoration: none;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .hc-ai-card-link:hover {
+      background: #0369a1;
+    }
+
+    /* Mobil és kisebb kijelzők */
+    @media (max-width: 960px) {
+      #hc-ai-showcase {
+        padding: 16px 16px 120px 16px;
+      }
+    }
+  </style>
+
   <!-- 1. ElevenLabs Widget -->
   <elevenlabs-convai agent-id="agent_8401m9j651a0fznazshvbrx2wskp"></elevenlabs-convai>
   <script src="https://unpkg.com/@elevenlabs/convai-widget-embed" async type="text/javascript"></script>
 
-  <!-- 2. Felugró termékkártya (Alinda-stílusú ajánlóablak) -->
-  <div id="hc-ai-product-card" style="display:none; position:fixed; bottom:100px; right:24px; width:300px; background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; box-shadow:0 12px 30px rgba(0,0,0,0.16); padding:14px; z-index:99999; font-family:system-ui,-apple-system,sans-serif;">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <span style="font-size:11px; font-weight:700; text-transform:uppercase; color:#0284c7; letter-spacing:0.4px;">Ajánlott termék</span>
-      <button type="button" onclick="document.getElementById('hc-ai-product-card').style.display='none'" style="background:none; border:none; font-size:20px; line-height:1; cursor:pointer; color:#64748b; padding:0;">&times;</button>
+  <!-- 2. Teljes képernyős termékajánló konténer -->
+  <div id="hc-ai-showcase">
+    <div id="hc-ai-showcase-inner">
+      <div class="hc-ai-topbar">
+        <div class="hc-ai-topbar-title">HorecaCold – Ajánlott berendezések</div>
+        <div class="hc-ai-topbar-actions">
+          <button type="button" class="hc-ai-btn-clear" onclick="window.hcClearProducts()">Lista törlése</button>
+          <button type="button" class="hc-ai-btn-close" onclick="document.getElementById('hc-ai-showcase').style.display='none'">Bezárás &times;</button>
+        </div>
+      </div>
+      <div id="hc-ai-showcase-grid"></div>
     </div>
-    <img id="hc-ai-prod-img" src="" alt="" style="display:none; width:100%; height:150px; object-fit:contain; background:#f8fafc; border-radius:8px; margin-bottom:10px;">
-    <div id="hc-ai-prod-title" style="font-size:14px; font-weight:700; color:#0f172a; margin-bottom:6px; line-height:1.35;"></div>
-    <div id="hc-ai-prod-price" style="font-size:15px; font-weight:700; color:#16a34a; margin-bottom:12px;"></div>
-    <a id="hc-ai-prod-link" href="#" target="_blank" rel="noopener" style="display:block; text-align:center; background:#0284c7; color:#ffffff; text-decoration:none; padding:10px 14px; border-radius:8px; font-size:13px; font-weight:600;">
-      Megnézem a terméket &rarr;
-    </a>
   </div>
 
-  <!-- 3. Kártyamegjelenítő híd az AI és a böngésző között -->
+  <!-- 3. Termékmegjelenítő logika -->
   <script>
     (function () {
+      const products = [];
+
+      function renderProducts() {
+        const showcase = document.getElementById('hc-ai-showcase');
+        const grid = document.getElementById('hc-ai-showcase-grid');
+        if (!showcase || !grid) return;
+
+        if (products.length === 0) {
+          showcase.style.display = 'none';
+          grid.innerHTML = '';
+          return;
+        }
+
+        grid.innerHTML = products.map((p) => `
+          <div class="hc-ai-card">
+            ${p.image_url ? `
+              <div class="hc-ai-card-img-wrap">
+                <img src="${p.image_url}" alt="${p.product_name}">
+              </div>
+            ` : ''}
+            <div class="hc-ai-card-body">
+              <div>
+                <span class="hc-ai-card-badge">Ajánlott berendezés</span>
+                <div class="hc-ai-card-title">${p.product_name}</div>
+              </div>
+              <div>
+                ${p.price ? `<div class="hc-ai-card-price">${p.price}</div>` : ''}
+                <a class="hc-ai-card-link" href="${p.url}" target="_blank" rel="noopener">
+                  Termék megnyitása &rarr;
+                </a>
+              </div>
+            </div>
+          </div>
+        `).join('');
+
+        showcase.style.display = 'block';
+      }
+
+      window.hcClearProducts = function () {
+        products.length = 0;
+        renderProducts();
+      };
+
       const widget = document.querySelector('elevenlabs-convai');
       if (!widget) return;
 
       widget.addEventListener('elevenlabs-convai:call', (event) => {
         event.detail.config.clientTools = {
           show_product: async ({ url, product_name, price, image_url }) => {
-            console.log('AI show_product hívás:', { url, product_name, price, image_url });
+            const cleanUrl = url || '#';
+            const cleanName = product_name || 'HorecaCold berendezés';
 
-            const card = document.getElementById('hc-ai-product-card');
-            const img = document.getElementById('hc-ai-prod-img');
-
-            document.getElementById('hc-ai-prod-title').textContent = product_name || 'HorecaCold berendezés';
-            document.getElementById('hc-ai-prod-price').textContent = price || '';
-            document.getElementById('hc-ai-prod-link').href = url || '#';
-
-            if (image_url) {
-              img.src = image_url;
-              img.style.display = 'block';
-            } else {
-              img.style.display = 'none';
+            // Ha már szerepel ez a termék, előrehozzuk duplikáció nélkül
+            const existingIndex = products.findIndex((item) => item.url === cleanUrl && item.product_name === cleanName);
+            if (existingIndex !== -1) {
+              products.splice(existingIndex, 1);
             }
 
-            card.style.display = 'block';
-            return 'A termékkártya megjelent a vásárló képernyőjén.';
+            products.unshift({
+              url: cleanUrl,
+              product_name: cleanName,
+              price: price || '',
+              image_url: image_url || ''
+            });
+
+            renderProducts();
+            return 'A termék megjelent a teljes képernyős ajánlóban.';
           }
         };
       });
