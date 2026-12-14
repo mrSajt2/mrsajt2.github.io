@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HorecaCold AI Asszisztens – Teszt</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .test-panel {
+      background: #ffffff;
+      padding: 32px;
+      border-radius: 14px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+      max-width: 460px;
+      text-align: center;
+    }
+    .test-panel h2 {
+      margin-top: 0;
+      font-size: 20px;
+    }
+    .test-panel p {
+      color: #475569;
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="test-panel">
+    <h2>HorecaCold AI Tesztkörnyezet</h2>
+    <p>Kattints a jobb alsó sarokban megjelenő widgetre, és kérdezz rá egy termékre írásban vagy hanggal.</p>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- INNENTŐL KEZDŐDIK AZ A RÉSZ, AMIT KÉSŐBB AZ UNAS LÁBLÉCBE IS BEMÁSOLSZ -->
+  <!-- ===================================================================== -->
+
+  <!-- 1. ElevenLabs Widget -->
+  <elevenlabs-convai agent-id="agent_8401m9j651a0fznazshvbrx2wskp"></elevenlabs-convai>
+  <script src="https://unpkg.com/@elevenlabs/convai-widget-embed" async type="text/javascript"></script>
+
+  <!-- 2. Felugró termékkártya (Alinda-stílusú ajánlóablak) -->
+  <div id="hc-ai-product-card" style="display:none; position:fixed; bottom:100px; right:24px; width:300px; background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; box-shadow:0 12px 30px rgba(0,0,0,0.16); padding:14px; z-index:99999; font-family:system-ui,-apple-system,sans-serif;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <span style="font-size:11px; font-weight:700; text-transform:uppercase; color:#0284c7; letter-spacing:0.4px;">Ajánlott termék</span>
+      <button type="button" onclick="document.getElementById('hc-ai-product-card').style.display='none'" style="background:none; border:none; font-size:20px; line-height:1; cursor:pointer; color:#64748b; padding:0;">&times;</button>
+    </div>
+    <img id="hc-ai-prod-img" src="" alt="" style="display:none; width:100%; height:150px; object-fit:contain; background:#f8fafc; border-radius:8px; margin-bottom:10px;">
+    <div id="hc-ai-prod-title" style="font-size:14px; font-weight:700; color:#0f172a; margin-bottom:6px; line-height:1.35;"></div>
+    <div id="hc-ai-prod-price" style="font-size:15px; font-weight:700; color:#16a34a; margin-bottom:12px;"></div>
+    <a id="hc-ai-prod-link" href="#" target="_blank" rel="noopener" style="display:block; text-align:center; background:#0284c7; color:#ffffff; text-decoration:none; padding:10px 14px; border-radius:8px; font-size:13px; font-weight:600;">
+      Megnézem a terméket &rarr;
+    </a>
+  </div>
+
+  <!-- 3. Kártyamegjelenítő híd az AI és a böngésző között -->
+  <script>
+    (function () {
+      const widget = document.querySelector('elevenlabs-convai');
+      if (!widget) return;
+
+      widget.addEventListener('elevenlabs-convai:call', (event) => {
+        event.detail.config.clientTools = {
+          show_product: async ({ url, product_name, price, image_url }) => {
+            console.log('AI show_product hívás:', { url, product_name, price, image_url });
+
+            const card = document.getElementById('hc-ai-product-card');
+            const img = document.getElementById('hc-ai-prod-img');
+
+            document.getElementById('hc-ai-prod-title').textContent = product_name || 'HorecaCold berendezés';
+            document.getElementById('hc-ai-prod-price').textContent = price || '';
+            document.getElementById('hc-ai-prod-link').href = url || '#';
+
+            if (image_url) {
+              img.src = image_url;
+              img.style.display = 'block';
+            } else {
+              img.style.display = 'none';
+            }
+
+            card.style.display = 'block';
+            return 'A termékkártya megjelent a vásárló képernyőjén.';
+          }
+        };
+      });
+    })();
+  </script>
+
+  <!-- ===================================================================== -->
+  <!-- EDDIG TART AZ UNAS-BA BEMÁSOLANDÓ RÉSZ                                 -->
+  <!-- ===================================================================== -->
+
+</body>
+</html>
