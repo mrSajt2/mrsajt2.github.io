@@ -1,315 +1,147 @@
-<!DOCTYPE html>
-<html lang="hu">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HorecaCold AI Asszisztens – Teljes képernyős termékmegjelenítés</title>
-  <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background-color: #f1f5f9;
-      color: #0f172a;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-      margin: 0;
-    }
-    .test-panel {
-      background: #ffffff;
-      padding: 32px;
-      border-radius: 14px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-      max-width: 460px;
-      text-align: center;
-    }
-    .test-panel h2 {
-      margin-top: 0;
-      font-size: 20px;
-    }
-    .test-panel p {
-      color: #475569;
-      font-size: 14px;
-      line-height: 1.5;
-    }
-  </style>
-</head>
-<body>
+<!-- ElevenLabs Widget -->
+<elevenlabs-convai agent-id="agent_8401m9j651a0fznazshvbrx2wskp"></elevenlabs-convai>
+<script src="https://unpkg.com/@elevenlabs/convai-widget-embed" async type="text/javascript"></script>
 
-  <div class="test-panel">
-    <h2>HorecaCold AI Tesztkörnyezet</h2>
-    <p>Nyisd meg a jobb alsó sarokban lévő asszisztenst, és kérdezz rá egy termékre – az ajánlott gépek az egész képernyőn fognak megjelenni.</p>
-  </div>
+<style>
+  elevenlabs-convai {
+    position: fixed;
+    z-index: 2147483647 !important;
+  }
+  .hc-ai-search-highlight {
+    outline: 3px solid #0284c7 !important;
+    box-shadow: 0 0 0 6px rgba(2, 132, 199, 0.25) !important;
+    transition: all 0.25s ease !important;
+  }
+  #hc-ai-live-banner {
+    display: none;
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0f172a;
+    color: #ffffff;
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 2147483640;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+</style>
 
-  <!-- ===================================================================== -->
-  <!-- INNENTŐL KEZDŐDIK AZ A RÉSZ, AMIT KÉSŐBB AZ UNAS LÁBLÉCBE IS BEMÁSOLSZ -->
-  <!-- ===================================================================== -->
+<div id="hc-ai-live-banner"></div>
 
-  <style>
-    /* Az ElevenLabs widget mindig maradjon legfelül kattintható */
-    elevenlabs-convai {
-      position: fixed;
-      z-index: 2147483647 !important;
+<script>
+  (function () {
+    const widget = document.querySelector('elevenlabs-convai');
+    if (!widget) return;
+
+    function showBanner(text) {
+      const banner = document.getElementById('hc-ai-live-banner');
+      if (!banner) return;
+      banner.textContent = text;
+      banner.style.display = 'block';
+      clearTimeout(window.__hcBannerTimer);
+      window.__hcBannerTimer = setTimeout(() => {
+        banner.style.display = 'none';
+      }, 4500);
     }
 
-    /* Teljes képernyős termékajánló felület */
-    #hc-ai-showcase {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 2147483000;
-      background: rgba(15, 23, 42, 0.78);
-      backdrop-filter: blur(6px);
-      overflow-y: auto;
-      padding: 28px 430px 28px 32px; /* Jobb oldalon helyet hagy a nyitott chatablaknak */
-      box-sizing: border-box;
-      font-family: system-ui, -apple-system, sans-serif;
-    }
+    // Rávisz az UNAS keresőmezőre és betűnként beírja a keresőszót
+    async function focusAndTypeSearch(query) {
+      const input = document.querySelector(
+        'form[action*="search"] input[name="search"], input[name="search"], input[type="search"], #search_input, .search-input'
+      );
+      if (!input) return null;
 
-    #hc-ai-showcase-inner {
-      max-width: 1200px;
-      margin: 0 auto;
-    }
+      input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      input.focus();
+      input.classList.add('hc-ai-search-highlight');
+      input.value = '';
 
-    .hc-ai-topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      background: #ffffff;
-      padding: 14px 20px;
-      border-radius: 14px;
-      margin-bottom: 24px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-    }
-
-    .hc-ai-topbar-title {
-      font-size: 17px;
-      font-weight: 700;
-      color: #0f172a;
-    }
-
-    .hc-ai-topbar-actions {
-      display: flex;
-      gap: 10px;
-    }
-
-    .hc-ai-btn-clear {
-      background: #f1f5f9;
-      color: #334155;
-      border: 1px solid #cbd5e1;
-      padding: 8px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .hc-ai-btn-close {
-      background: #0f172a;
-      color: #ffffff;
-      border: none;
-      padding: 8px 16px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    /* Rácsos elrendezés az egész képernyőn */
-    #hc-ai-showcase-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-      gap: 24px;
-    }
-
-    .hc-ai-card {
-      background: #ffffff;
-      border-radius: 16px;
-      overflow: hidden;
-      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.2);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: transform 0.2s ease;
-    }
-
-    .hc-ai-card:hover {
-      transform: translateY(-3px);
-    }
-
-    .hc-ai-card-img-wrap {
-      width: 100%;
-      height: 240px;
-      background: #ffffff;
-      border-bottom: 1px solid #f1f5f9;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      box-sizing: border-box;
-    }
-
-    .hc-ai-card-img-wrap img {
-      max-width: 100%;
-      max-height: 100%;
-      object-fit: contain;
-    }
-
-    .hc-ai-card-body {
-      padding: 20px;
-      display: flex;
-      flex-direction: column;
-      flex-grow: 1;
-      justify-content: space-between;
-    }
-
-    .hc-ai-card-badge {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      color: #0284c7;
-      margin-bottom: 8px;
-    }
-
-    .hc-ai-card-title {
-      font-size: 17px;
-      font-weight: 700;
-      color: #0f172a;
-      line-height: 1.4;
-      margin-bottom: 12px;
-    }
-
-    .hc-ai-card-price {
-      font-size: 21px;
-      font-weight: 800;
-      color: #16a34a;
-      margin-bottom: 16px;
-    }
-
-    .hc-ai-card-link {
-      display: block;
-      text-align: center;
-      background: #0284c7;
-      color: #ffffff;
-      text-decoration: none;
-      padding: 12px 16px;
-      border-radius: 10px;
-      font-size: 14px;
-      font-weight: 700;
-    }
-
-    .hc-ai-card-link:hover {
-      background: #0369a1;
-    }
-
-    /* Mobil és kisebb kijelzők */
-    @media (max-width: 960px) {
-      #hc-ai-showcase {
-        padding: 16px 16px 120px 16px;
+      for (let i = 0; i < query.length; i++) {
+        input.value += query[i];
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: query[i] }));
+        await new Promise((r) => setTimeout(r, 35));
       }
+
+      setTimeout(() => input.classList.remove('hc-ai-search-highlight'), 2500);
+      return input.closest('form');
     }
-  </style>
 
-  <!-- 1. ElevenLabs Widget -->
-  <elevenlabs-convai agent-id="agent_8401m9j651a0fznazshvbrx2wskp"></elevenlabs-convai>
-  <script src="https://unpkg.com/@elevenlabs/convai-widget-embed" async type="text/javascript"></script>
+    // Oldal tartalmának élő frissítése a hívás megszakítása nélkül
+    async function loadUrlWithoutDisconnect(targetUrl) {
+      try {
+        const response = await fetch(targetUrl, { credentials: 'same-origin' });
+        if (!response.ok) return false;
 
-  <!-- 2. Teljes képernyős termékajánló konténer -->
-  <div id="hc-ai-showcase">
-    <div id="hc-ai-showcase-inner">
-      <div class="hc-ai-topbar">
-        <div class="hc-ai-topbar-title">HorecaCold – Ajánlott berendezések</div>
-        <div class="hc-ai-topbar-actions">
-          <button type="button" class="hc-ai-btn-clear" onclick="window.hcClearProducts()">Lista törlése</button>
-          <button type="button" class="hc-ai-btn-close" onclick="document.getElementById('hc-ai-showcase').style.display='none'">Bezárás &times;</button>
-        </div>
-      </div>
-      <div id="hc-ai-showcase-grid"></div>
-    </div>
-  </div>
+        const html = await response.text();
+        const doc = new DOMParser().parseFromString(html, 'text/html');
 
-  <!-- 3. Termékmegjelenítő logika -->
-  <script>
-    (function () {
-      const products = [];
+        // Megkeressük az UNAS fő tartalmi blokkját (a fejléc és a widget érintetlen marad)
+        const selectors = ['#main', 'main', '#content', '.main-content', '.page-content', '#container_center'];
+        let currentMain = null;
+        let nextMain = null;
 
-      function renderProducts() {
-        const showcase = document.getElementById('hc-ai-showcase');
-        const grid = document.getElementById('hc-ai-showcase-grid');
-        if (!showcase || !grid) return;
-
-        if (products.length === 0) {
-          showcase.style.display = 'none';
-          grid.innerHTML = '';
-          return;
+        for (const sel of selectors) {
+          const c = document.querySelector(sel);
+          const n = doc.querySelector(sel);
+          if (c && n && !c.contains(widget)) {
+            currentMain = c;
+            nextMain = n;
+            break;
+          }
         }
 
-        grid.innerHTML = products.map((p) => `
-          <div class="hc-ai-card">
-            ${p.image_url ? `
-              <div class="hc-ai-card-img-wrap">
-                <img src="${p.image_url}" alt="${p.product_name}">
-              </div>
-            ` : ''}
-            <div class="hc-ai-card-body">
-              <div>
-                <span class="hc-ai-card-badge">Ajánlott berendezés</span>
-                <div class="hc-ai-card-title">${p.product_name}</div>
-              </div>
-              <div>
-                ${p.price ? `<div class="hc-ai-card-price">${p.price}</div>` : ''}
-                <a class="hc-ai-card-link" href="${p.url}" target="_blank" rel="noopener">
-                  Termék megnyitása &rarr;
-                </a>
-              </div>
-            </div>
-          </div>
-        `).join('');
+        if (currentMain && nextMain) {
+          currentMain.innerHTML = nextMain.innerHTML;
 
-        showcase.style.display = 'block';
+          // UNAS lazy-load termékképek azonnali betöltése
+          currentMain.querySelectorAll('img[data-src], img[data-original]').forEach((img) => {
+            img.src = img.getAttribute('data-src') || img.getAttribute('data-original');
+          });
+
+          window.history.pushState({}, '', targetUrl);
+          return true;
+        }
+      } catch (err) {
+        console.error('Élő oldalfrissítési hiba:', err);
       }
+      return false;
+    }
 
-      window.hcClearProducts = function () {
-        products.length = 0;
-        renderProducts();
-      };
+    widget.addEventListener('elevenlabs-convai:call', (event) => {
+      event.detail.config.clientTools = {
+        // 1. Élő keresés a webshop keresőjében
+        search_products: async ({ query }) => {
+          if (!query) return 'Üres keresőkifejezés.';
+          showBanner('AI keresés: ' + query);
 
-      const widget = document.querySelector('elevenlabs-convai');
-      if (!widget) return;
+          const form = await focusAndTypeSearch(query);
+          const actionPath = (form && form.getAttribute('action')) || '/shop_search.php';
+          const searchUrl = new URL(actionPath, window.location.origin);
+          searchUrl.searchParams.set('search', query);
 
-      widget.addEventListener('elevenlabs-convai:call', (event) => {
-        event.detail.config.clientTools = {
-          show_product: async ({ url, product_name, price, image_url }) => {
-            const cleanUrl = url || '#';
-            const cleanName = product_name || 'HorecaCold berendezés';
+          const updated = await loadUrlWithoutDisconnect(searchUrl.toString());
+          return updated
+            ? `A keresőbe beírtam a(z) "${query}" kifejezést, és a találati lista élőben frissült.`
+            : `Beírtam a keresőbe a(z) "${query}" kifejezést.`;
+        },
 
-            // Ha már szerepel ez a termék, előrehozzuk duplikáció nélkül
-            const existingIndex = products.findIndex((item) => item.url === cleanUrl && item.product_name === cleanName);
-            if (existingIndex !== -1) {
-              products.splice(existingIndex, 1);
-            }
+        // 2. Konkrét termékoldal megnyitása hívás közben
+        show_product: async ({ url, product_name }) => {
+          if (!url) return 'Hiányzó termék URL.';
+          showBanner('Termék megnyitása: ' + (product_name || ''));
 
-            products.unshift({
-              url: cleanUrl,
-              product_name: cleanName,
-              price: price || '',
-              image_url: image_url || ''
-            });
-
-            renderProducts();
-            return 'A termék megjelent a teljes képernyős ajánlóban.';
+          const updated = await loadUrlWithoutDisconnect(url);
+          if (!updated) {
+            window.open(url, '_blank', 'noopener');
           }
-        };
-      });
-    })();
-  </script>
-
-  <!-- ===================================================================== -->
-  <!-- EDDIG TART AZ UNAS-BA BEMÁSOLANDÓ RÉSZ                                 -->
-  <!-- ===================================================================== -->
-
-</body>
-</html>
+          return `Megnyitottam a(z) ${product_name || 'termék'} adatlapját.`;
+        }
+      };
+    });
+  })();
+</script>
